@@ -1,6 +1,6 @@
 # Sholat Face — Islamic prayer-times watch face for Garmin
 
-A glanceable, full-screen prayer-times watch face for the **Garmin Forerunner 955 / 955 Solar**, written in Monkey C (Connect IQ). The UI is in Bahasa Indonesia.
+A glanceable, full-screen prayer-times watch face for **42 round Garmin watches** (MIP and AMOLED), written in Monkey C (Connect IQ). Designed on a Forerunner 955 Solar. The UI is in Bahasa Indonesia.
 
 <p align="center">
   <img src="docs/on-wrist.jpg" width="320" alt="Sholat Face on a Forerunner 955 Solar">
@@ -14,6 +14,11 @@ A glanceable, full-screen prayer-times watch face for the **Garmin Forerunner 95
 - **3 configurable data fields with vector icons:** heart rate, battery, steps, calories, Body Battery, stress, distance, floors, notifications, solar intensity, intensity minutes.
 - **Hijri date along the bottom edge.** It uses the tabular (Kuwaiti) algorithm, rolls over at Maghrib, and can be adjusted by ±2 days.
 - **8 colour themes** tuned for the 64-colour MIP display.
+- **Multi-device (v1.1).** The layout is designed at 260×260 px and scaled to every screen (218–454 px), with digit fonts pre-rendered per resolution.
+- **AMOLED Always-On.** In sleep mode, burn-in-protected screens show only the outline time and the next prayer, shifted a few pixels every minute.
+
+### Supported devices
+Forerunner 165/165 Music, 255/255S (Music), 265/265S, 570, 955, 965, 970 · fēnix 7/7S/7X (Pro), fēnix 8 (AMOLED & Solar), fēnix E · epix (Gen 2) & epix Pro · Enduro 3 · Instinct 3 AMOLED · MARQ (Gen 2) & Aviator · Venu 2/2S/2 Plus, Venu 3/3S, Venu 4 · vívoactive 5/6
 
 ## How prayer times are computed
 - **On the watch, offline.** The watch face uses a Monkey C port of the PrayTimes.org v2.3 astronomical algorithm, the same family of algorithm used by api.aladhan.com. All maths is done in `Double`, because a Julian date needs about 15 significant digits.

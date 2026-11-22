@@ -64,6 +64,11 @@ class SholatFaceView extends WatchUi.WatchFace {
     var cx as Number = 130;
     var cy as Number = 130;
     var R as Number = 130;
+    var mS as Float = 1.0;
+    var mSleep as Boolean = false;
+    var mBurnIn as Boolean = false;
+    var mAodFont = null;
+    var fAod = null;
 
     function initialize() {
         WatchFace.initialize();
@@ -74,6 +79,9 @@ class SholatFaceView extends WatchUi.WatchFace {
         cx = dc.getWidth() / 2;
         cy = dc.getHeight() / 2;
         R = cx;
+        mS = dc.getWidth() / 260.0;
+        var ds = System.getDeviceSettings();
+        mBurnIn = (ds has :requiresBurnInProtection) && ds.requiresBurnInProtection;
         loadFonts();
     }
 
@@ -126,13 +134,17 @@ class SholatFaceView extends WatchUi.WatchFace {
         mTimeFont = WatchUi.loadResource(mTimeStyle == 1 ? Rez.Fonts.TimeOutline : Rez.Fonts.TimeSolid);
         mDataFont = WatchUi.loadResource(Rez.Fonts.DataFont);
         mVec = (Graphics has :getVectorFont) && (Graphics.Dc has :drawRadialText);
-        fRing = vfont(19, Graphics.FONT_XTINY);
-        fRingNext = vfont(22, Graphics.FONT_XTINY);
-        fDate = vfont(22, Graphics.FONT_XTINY);
-        fCount = vfont(32, Graphics.FONT_MEDIUM);
-        fCountM = vfont(30, Graphics.FONT_SMALL);
-        fCountS = vfont(28, Graphics.FONT_TINY);
-        fHijri = vfont(17, Graphics.FONT_XTINY);
+        fRing = vfont(z(19), Graphics.FONT_XTINY);
+        fRingNext = vfont(z(22), Graphics.FONT_XTINY);
+        fDate = vfont(z(22), Graphics.FONT_XTINY);
+        fCount = vfont(z(32), Graphics.FONT_MEDIUM);
+        fCountM = vfont(z(30), Graphics.FONT_SMALL);
+        fCountS = vfont(z(28), Graphics.FONT_TINY);
+        fHijri = vfont(z(17), Graphics.FONT_XTINY);
+        if (mBurnIn) {
+            mAodFont = (mTimeStyle == 1) ? mTimeFont : WatchUi.loadResource(Rez.Fonts.TimeOutline);
+            fAod = vfont(z(24), Graphics.FONT_SMALL);
+        }
         if (fRing == Graphics.FONT_XTINY) { mVec = false; }
     }
 
@@ -244,24 +256,30 @@ class SholatFaceView extends WatchUi.WatchFace {
         var prevIdx = (k + 4) % 5;
         var prevT = (k > 0) ? mP[k - 1] : mP[4] - 1440;
 
+        // AMOLED always-on: outline time + next prayer only, shifted every minute
+        if (mSleep && mBurnIn) {
+            drawAod(dc, clock, nextIdx, nextT, friday);
+            return;
+        }
+
         // 1) progress ring (prev prayer -> next prayer)
         if (mShowProgress) {
             var span = nextT - prevT;
             var frac = (span > 0) ? (nowM - prevT).toFloat() / span : 0.0;
             if (frac < 0) { frac = 0.0; }
             if (frac > 1) { frac = 1.0; }
-            dc.setPenWidth(2);
+            dc.setPenWidth(z(2));
             dc.setColor(0x555555, Graphics.COLOR_TRANSPARENT);
-            dc.drawCircle(cx, cy, R - 3);
+            dc.drawCircle(cx, cy, R - z(3));
             if (frac > 0.005) {
-                dc.setPenWidth(5);
+                dc.setPenWidth(z(5));
                 dc.setColor(mAccent, Graphics.COLOR_TRANSPARENT);
                 if (frac >= 0.999) {
-                    dc.drawCircle(cx, cy, R - 3);
+                    dc.drawCircle(cx, cy, R - z(3));
                 } else {
                     var end = 90 - (360 * frac).toNumber();
                     if (end < 0) { end += 360; }
-                    dc.drawArc(cx, cy, R - 3, Graphics.ARC_CLOCKWISE, 90, end);
+                    dc.drawArc(cx, cy, R - z(3), Graphics.ARC_CLOCKWISE, 90, end);
                 }
             }
         }
@@ -276,7 +294,7 @@ class SholatFaceView extends WatchUi.WatchFace {
             var txt = nm + " " + fmtHM(tm);
             var ang = 90 - j * SP;
             dc.setColor(j == 0 ? mAccent : 0xAAAAAA, Graphics.COLOR_TRANSPARENT);
-            drawArcText(dc, txt, j == 0 ? fRingNext : fRing, ang, R - 16, true);
+            drawArcText(dc, txt, j == 0 ? fRingNext : fRing, ang, R - z(16), true);
         }
 
         // 3) date
@@ -284,10 +302,10 @@ class SholatFaceView extends WatchUi.WatchFace {
         var dow = (g.day_of_week as Number) - 1;
         var mon = MONTHS[(g.month as Number) - 1];
         var dateL = DAYS[dow] + ", " + g.day + " " + mon;
-        if (dc.getTextWidthInPixels(dateL, fDate) > 124) {
+        if (dc.getTextWidthInPixels(dateL, fDate) > z(124)) {
             dateL = DAYS3[dow] + ", " + g.day + " " + mon;
         }
-        dc.drawText(cx, 44, fDate, dateL, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx, z(44), fDate, dateL, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // 4) big time
         var h = clock.hour;
@@ -297,7 +315,7 @@ class SholatFaceView extends WatchUi.WatchFace {
         }
         var timeStr = h.format("%02d") + ":" + clock.min.format("%02d");
         dc.setColor(mTimeColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, 106, mTimeFont, timeStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx, z(106), mTimeFont, timeStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // 5) next prayer / countdown
         var since = nowM - prevT;
@@ -318,10 +336,10 @@ class SholatFaceView extends WatchUi.WatchFace {
             alt = remS;
         }
         dc.setColor(mAccent, Graphics.COLOR_TRANSPARENT);
-        drawFit(dc, cx, 161, [line, lineS, alt], [fCount, fCountM, fCountS], 194);
+        drawFit(dc, cx, 161, [line, lineS, alt], [fCount, fCountM, fCountS], z(194));
 
         // 6) data row
-        drawDataRow(dc, 193);
+        drawDataRow(dc, z(193));
 
         // 7) Hijri date along the bottom edge
         if (mShowHijri) {
@@ -330,11 +348,46 @@ class SholatFaceView extends WatchUi.WatchFace {
             var hj = PrayerTimes.hijriFromJdn(jd);
             var hs = "" + hj[0] + " " + HMONTHS[(hj[1] - 1) % 12] + " " + hj[2];
             dc.setColor(0xAAAAAA, Graphics.COLOR_TRANSPARENT);
-            drawArcText(dc, hs, fHijri, 270, R - 15, false);
+            drawArcText(dc, hs, fHijri, 270, R - z(15), false);
         }
     }
 
     // ------------------------------------------------------------------
+    function timeString(clock) as String {
+        var h = clock.hour;
+        if (!System.getDeviceSettings().is24Hour) {
+            h = h % 12;
+            if (h == 0) { h = 12; }
+        }
+        return h.format("%02d") + ":" + clock.min.format("%02d");
+    }
+
+    // Burn-in safe Always-On screen: few lit pixels, position drifts each minute
+    function drawAod(dc as Dc, clock, nextIdx as Number, nextT as Number, friday as Boolean) as Void {
+        var ox = ((clock.min % 5) - 2) * z(4);
+        var oy = (((clock.min / 5) % 3) - 1) * z(4);
+        dc.setColor(0x999999, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx + ox, z(112) + oy, mAodFont, timeString(clock), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        var nm = (nextIdx == 1 && friday) ? "JUMAT" : NAMES[nextIdx];
+        dc.setColor(mAccent, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx + ox, z(172) + oy, fAod, nm + " " + fmtHM(nextT), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    // scale a 260px-design value to this screen
+    function z(v as Numeric) as Number {
+        return (v * mS + 0.5).toNumber();
+    }
+
+    function onEnterSleep() as Void {
+        mSleep = true;
+        WatchUi.requestUpdate();
+    }
+
+    function onExitSleep() as Void {
+        mSleep = false;
+        WatchUi.requestUpdate();
+    }
+
     function fmtHM(m as Number) as String {
         m = ((m % 1440) + 1440) % 1440;
         var h = m / 60;
@@ -366,8 +419,8 @@ class SholatFaceView extends WatchUi.WatchFace {
                               angle, radius, top ? Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE : Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
         } else {
             var a = Math.toRadians(angle);
-            var x = cx + (radius - 6) * Math.cos(a);
-            var y = cy - (radius - 6) * Math.sin(a);
+            var x = cx + (radius - z(6)) * Math.cos(a);
+            var y = cy - (radius - z(6)) * Math.sin(a);
             dc.drawText(x, y, font, txt, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
@@ -387,23 +440,23 @@ class SholatFaceView extends WatchUi.WatchFace {
         }
         var n = ids.size();
         if (n == 0) { return; }
-        var iconW = 13;
-        var gap = 9;
+        var iconW = z(13);
+        var gap = z(9);
         var widths = [];
         var total = 0;
         for (var i = 0; i < n; i++) {
             var w = dc.getTextWidthInPixels(vals[i], mDataFont);
             widths.add(w);
-            total += iconW + 2 + w;
+            total += iconW + z(2) + w;
         }
-        var maxW = 196;
-        if (total + gap * (n - 1) > maxW) { gap = 5; }
+        var maxW = z(196);
+        if (total + gap * (n - 1) > maxW) { gap = z(5); }
         total += gap * (n - 1);
         var x = cx - total / 2;
         for (var i = 0; i < n; i++) {
             dc.setColor(mAccent, Graphics.COLOR_TRANSPARENT);
             drawIcon(dc, ids[i], x, y);
-            x += iconW + 2;
+            x += iconW + z(2);
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             dc.drawText(x, y, mDataFont, vals[i], Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
             x += widths[i] + gap;
@@ -471,70 +524,70 @@ class SholatFaceView extends WatchUi.WatchFace {
     function drawIcon(dc as Dc, id as Number, x as Number, y as Number) as Void {
         switch (id) {
             case 0: // heart
-                dc.fillCircle(x + 3, y - 2, 3);
-                dc.fillCircle(x + 9, y - 2, 3);
-                dc.fillPolygon([[x, y - 1], [x + 12, y - 1], [x + 6, y + 6]]);
+                dc.fillCircle(x + z(3), y - z(2), z(3));
+                dc.fillCircle(x + z(9), y - z(2), z(3));
+                dc.fillPolygon([[x, y - z(1)], [x + z(12), y - z(1)], [x + z(6), y + z(6)]]);
                 break;
             case 1: { // battery
                 var pct = System.getSystemStats().battery;
-                dc.setPenWidth(1);
-                dc.drawRectangle(x, y - 5, 11, 10);
-                dc.fillRectangle(x + 11, y - 2, 2, 4);
-                var w = ((pct / 100.0) * 7).toNumber();
+                dc.setPenWidth(z(1));
+                dc.drawRectangle(x, y - z(5), z(11), z(10));
+                dc.fillRectangle(x + z(11), y - z(2), z(2), z(4));
+                var w = ((pct / 100.0) * z(7)).toNumber();
                 if (w < 1) { w = 1; }
-                dc.fillRectangle(x + 2, y - 3, w, 6);
+                dc.fillRectangle(x + z(2), y - z(3), w, z(6));
                 break;
             }
             case 2: // footsteps
-                dc.fillEllipse(x + 3, y - 1, 2, 4);
-                dc.fillCircle(x + 3, y + 5, 2);
-                dc.fillEllipse(x + 9, y - 3, 2, 4);
-                dc.fillCircle(x + 9, y + 3, 2);
+                dc.fillEllipse(x + z(3), y - z(1), z(2), z(4));
+                dc.fillCircle(x + z(3), y + z(5), z(2));
+                dc.fillEllipse(x + z(9), y - z(3), z(2), z(4));
+                dc.fillCircle(x + z(9), y + z(3), z(2));
                 break;
             case 3: // flame
-                dc.fillPolygon([[x + 6, y - 7], [x + 11, y], [x + 10, y + 5], [x + 6, y + 7], [x + 2, y + 5], [x + 1, y], [x + 4, y - 2]]);
+                dc.fillPolygon([[x + z(6), y - z(7)], [x + z(11), y], [x + z(10), y + z(5)], [x + z(6), y + z(7)], [x + z(2), y + z(5)], [x + z(1), y], [x + z(4), y - z(2)]]);
                 break;
             case 4: // bolt
-                dc.fillPolygon([[x + 8, y - 7], [x + 2, y + 1], [x + 6, y + 1], [x + 4, y + 7], [x + 11, y - 2], [x + 7, y - 2]]);
+                dc.fillPolygon([[x + z(8), y - z(7)], [x + z(2), y + z(1)], [x + z(6), y + z(1)], [x + z(4), y + z(7)], [x + z(11), y - z(2)], [x + z(7), y - z(2)]]);
                 break;
             case 5: // stress bars
-                dc.fillRectangle(x, y + 1, 3, 5);
-                dc.fillRectangle(x + 5, y - 2, 3, 8);
-                dc.fillRectangle(x + 10, y - 6, 3, 12);
+                dc.fillRectangle(x, y + z(1), z(3), z(5));
+                dc.fillRectangle(x + z(5), y - z(2), z(3), z(8));
+                dc.fillRectangle(x + z(10), y - z(6), z(3), z(12));
                 break;
             case 6: // pin
-                dc.fillCircle(x + 6, y - 2, 5);
-                dc.fillPolygon([[x + 2, y], [x + 10, y], [x + 6, y + 7]]);
+                dc.fillCircle(x + z(6), y - z(2), z(5));
+                dc.fillPolygon([[x + z(2), y], [x + z(10), y], [x + z(6), y + z(7)]]);
                 dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-                dc.fillCircle(x + 6, y - 2, 2);
+                dc.fillCircle(x + z(6), y - z(2), z(2));
                 break;
             case 7: // stairs
-                dc.fillPolygon([[x, y + 6], [x, y + 2], [x + 4, y + 2], [x + 4, y - 2], [x + 8, y - 2], [x + 8, y - 6], [x + 12, y - 6], [x + 12, y + 6]]);
+                dc.fillPolygon([[x, y + z(6)], [x, y + z(2)], [x + z(4), y + z(2)], [x + z(4), y - z(2)], [x + z(8), y - z(2)], [x + z(8), y - z(6)], [x + z(12), y - z(6)], [x + z(12), y + z(6)]]);
                 break;
             case 8: // envelope
-                dc.setPenWidth(1);
-                dc.drawRectangle(x, y - 5, 13, 10);
-                dc.drawLine(x, y - 5, x + 6, y + 1);
-                dc.drawLine(x + 12, y - 5, x + 6, y + 1);
+                dc.setPenWidth(z(1));
+                dc.drawRectangle(x, y - z(5), z(13), z(10));
+                dc.drawLine(x, y - z(5), x + z(6), y + z(1));
+                dc.drawLine(x + z(12), y - z(5), x + z(6), y + z(1));
                 break;
             case 9: // sun
-                dc.fillCircle(x + 6, y, 3);
-                dc.setPenWidth(1);
-                dc.drawLine(x + 6, y - 7, x + 6, y - 5);
-                dc.drawLine(x + 6, y + 5, x + 6, y + 7);
-                dc.drawLine(x - 1, y, x + 1, y);
-                dc.drawLine(x + 11, y, x + 13, y);
-                dc.drawLine(x + 1, y - 5, x + 2, y - 4);
-                dc.drawLine(x + 11, y - 5, x + 10, y - 4);
-                dc.drawLine(x + 1, y + 5, x + 2, y + 4);
-                dc.drawLine(x + 11, y + 5, x + 10, y + 4);
+                dc.fillCircle(x + z(6), y, z(3));
+                dc.setPenWidth(z(1));
+                dc.drawLine(x + z(6), y - z(7), x + z(6), y - z(5));
+                dc.drawLine(x + z(6), y + z(5), x + z(6), y + z(7));
+                dc.drawLine(x - z(1), y, x + z(1), y);
+                dc.drawLine(x + z(11), y, x + z(13), y);
+                dc.drawLine(x + z(1), y - z(5), x + z(2), y - z(4));
+                dc.drawLine(x + z(11), y - z(5), x + z(10), y - z(4));
+                dc.drawLine(x + z(1), y + z(5), x + z(2), y + z(4));
+                dc.drawLine(x + z(11), y + z(5), x + z(10), y + z(4));
                 break;
             case 10: // stopwatch
-                dc.setPenWidth(2);
-                dc.drawCircle(x + 6, y + 1, 5);
-                dc.setPenWidth(1);
-                dc.drawLine(x + 6, y + 1, x + 6, y - 2);
-                dc.fillRectangle(x + 4, y - 7, 5, 2);
+                dc.setPenWidth(z(2));
+                dc.drawCircle(x + z(6), y + z(1), z(5));
+                dc.setPenWidth(z(1));
+                dc.drawLine(x + z(6), y + z(1), x + z(6), y - z(2));
+                dc.fillRectangle(x + z(4), y - z(7), z(5), z(2));
                 break;
         }
     }
