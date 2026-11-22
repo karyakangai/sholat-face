@@ -1,0 +1,5 @@
+<fonts>
+    <font id="TimeSolid" filename="time_solid.fnt" antialias="true" filter="0123456789: "/>
+    <font id="TimeOutline" filename="time_outline.fnt" antialias="true" filter="0123456789: "/>
+    <font id="DataFont" filename="data.fnt" antialias="true" filter="0123456789%,.k-:/ "/>
+</fonts>
