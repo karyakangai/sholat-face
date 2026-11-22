@@ -67,4 +67,4 @@ Watch face jadwal sholat untuk Garmin Forerunner 955 Solar:
 - Code © 2026 Febi Hariadi, released under the [MIT License](LICENSE).
 - Prayer-time algorithm based on [PrayTimes.org](http://praytimes.org) by Hamid Zarrabi-Zadeh.
 - Digit font: [Bebas Neue](https://fonts.google.com/specimen/Bebas+Neue), SIL Open Font License ([docs/OFL-BebasNeue.txt](docs/OFL-BebasNeue.txt)).
-- Calibration data: [api.aladhan.com](https://aladhan.com/prayer-times-api).
+- Calibration data: [api.aladhan.com](https://aladhan.com/prayer-times-api). See [PRIVACY.md](PRIVACY.md).
