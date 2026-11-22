@@ -23,4 +23,4 @@ You can turn calibration off in the settings (**Kalibrasi aladhan → Mati**). T
 There are no ads, no analytics and no third-party SDKs.
 
 ## Contact
-hello@karyakangai.com · Source code: https://github.com/karyakangai/sholat-face
+febihariadi@gmail.com · Source code: https://github.com/karyakangai/sholat-face
