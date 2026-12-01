@@ -124,7 +124,7 @@ class SholatFaceView extends WatchUi.WatchFace {
 
     function vfont(size as Number, fallback) {
         if (Graphics has :getVectorFont) {
-            var f = Graphics.getVectorFont({:face => ["RobotoCondensedBold", "RobotoCondensedRegular"], :size => size});
+            var f = Graphics.getVectorFont({:face => ["RobotoCondensedBold", "RobotoCondensedRegular", "RobotoMedium", "RobotoRegular", "RobotoBlack", "Swiss721Bold"], :size => size});
             if (f != null) { return f; }
         }
         return fallback;
@@ -134,7 +134,24 @@ class SholatFaceView extends WatchUi.WatchFace {
         mTimeFont = WatchUi.loadResource(mTimeStyle == 1 ? Rez.Fonts.TimeOutline : Rez.Fonts.TimeSolid);
         mDataFont = WatchUi.loadResource(Rez.Fonts.DataFont);
         mVec = (Graphics has :getVectorFont) && (Graphics.Dc has :drawRadialText);
-        fRing = vfont(z(19), Graphics.FONT_XTINY);
+        fRing = mVec ? vfont(z(19), null) : null;
+        if (fRing == null) {
+            // No usable vector font on this device (e.g. vivoactive 5, venu 2, fr255):
+            // use bundled bitmap fonts and draw arc text glyph by glyph.
+            mVec = false;
+            fRing = WatchUi.loadResource(Rez.Fonts.RingFont);
+            fRingNext = WatchUi.loadResource(Rez.Fonts.RingNextFont);
+            fDate = fRing;
+            fCount = WatchUi.loadResource(Rez.Fonts.CountFont);
+            fCountS = WatchUi.loadResource(Rez.Fonts.CountSFont);
+            fCountM = fCountS;
+            fHijri = WatchUi.loadResource(Rez.Fonts.HijriFont);
+            if (mBurnIn) {
+                mAodFont = (mTimeStyle == 1) ? mTimeFont : WatchUi.loadResource(Rez.Fonts.TimeOutline);
+                fAod = fCountS;
+            }
+            return;
+        }
         fRingNext = vfont(z(22), Graphics.FONT_XTINY);
         fDate = vfont(z(22), Graphics.FONT_XTINY);
         fCount = vfont(z(32), Graphics.FONT_MEDIUM);
@@ -145,7 +162,6 @@ class SholatFaceView extends WatchUi.WatchFace {
             mAodFont = (mTimeStyle == 1) ? mTimeFont : WatchUi.loadResource(Rez.Fonts.TimeOutline);
             fAod = vfont(z(24), Graphics.FONT_SMALL);
         }
-        if (fRing == Graphics.FONT_XTINY) { mVec = false; }
     }
 
     // ------------------------------------------------------------------
@@ -285,16 +301,18 @@ class SholatFaceView extends WatchUi.WatchFace {
         }
 
         // 2) ring of 5 prayers, next one on top
-        var SP = 50;
-        for (var j = -2; j <= 2; j++) {
-            var idx = (nextIdx + j + 5) % 5;
-            var tm = mP[idx];
-            if (j == 0) { tm = nextT % 1440; }
-            var nm = (idx == 1 && friday) ? "JUM" : SHORT[idx];
-            var txt = nm + " " + fmtHM(tm);
-            var ang = 90 - j * SP;
-            dc.setColor(j == 0 ? mAccent : 0xAAAAAA, Graphics.COLOR_TRANSPARENT);
-            drawArcText(dc, txt, j == 0 ? fRingNext : fRing, ang, R - z(16), true);
+        if (mVec) {
+            var SP = 50;
+            for (var j = -2; j <= 2; j++) {
+                var idx = (nextIdx + j + 5) % 5;
+                var tm = mP[idx];
+                if (j == 0) { tm = nextT % 1440; }
+                var nm = (idx == 1 && friday) ? "JUM" : SHORT[idx];
+                dc.setColor(j == 0 ? mAccent : 0xAAAAAA, Graphics.COLOR_TRANSPARENT);
+                drawArcText(dc, nm + " " + fmtHM(tm), j == 0 ? fRingNext : fRing, 90 - j * SP, R - z(16), true);
+            }
+        } else {
+            drawPrayerRows(dc, nextIdx, nextT, friday);
         }
 
         // 3) date
@@ -336,13 +354,13 @@ class SholatFaceView extends WatchUi.WatchFace {
             alt = remS;
         }
         dc.setColor(mAccent, Graphics.COLOR_TRANSPARENT);
-        drawFit(dc, cx, 161, [line, lineS, alt], [fCount, fCountM, fCountS], z(194));
+        drawFit(dc, cx, z(161), [line, lineS, alt], [fCount, fCountM, fCountS], z(194));
 
         // 6) data row
         drawDataRow(dc, z(193));
 
         // 7) Hijri date along the bottom edge
-        if (mShowHijri) {
+        if (mShowHijri && mVec) {
             var jd = PrayerTimes.jdn(g.year as Number, g.month as Number, g.day as Number) + mHijriAdj;
             if (nowM >= mP[3]) { jd += 1; }   // Islamic day starts at Maghrib
             var hj = PrayerTimes.hijriFromJdn(jd);
@@ -411,6 +429,26 @@ class SholatFaceView extends WatchUi.WatchFace {
         dc.drawText(x, y, fonts[fonts.size() - 1], last, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
+    // Devices without vector fonts can't rotate text, so the ring becomes
+    // straight rows: next prayer on top, the other four in two rows at the bottom.
+    function drawPrayerRows(dc as Dc, nextIdx as Number, nextT as Number, friday as Boolean) as Void {
+        var J = Graphics.TEXT_JUSTIFY_VCENTER;
+        var nm = (nextIdx == 1 && friday) ? "JUMAT" : NAMES[nextIdx];
+        dc.setColor(mAccent, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, z(23), fRingNext, nm + " " + fmtHM(nextT), Graphics.TEXT_JUSTIFY_CENTER | J);
+        dc.setColor(0xAAAAAA, Graphics.COLOR_TRANSPARENT);
+        var ys = [z(216), z(237)];
+        var fs = [fRing, fHijri];
+        for (var k = 1; k <= 2; k++) {
+            var a = (nextIdx - k + 5) % 5;
+            var b = (nextIdx + k) % 5;
+            var na = (a == 1 && friday) ? "JUM" : SHORT[a];
+            var nb = (b == 1 && friday) ? "JUM" : SHORT[b];
+            dc.drawText(cx - z(3), ys[k - 1], fs[k - 1], na + " " + fmtHM(mP[a]), Graphics.TEXT_JUSTIFY_RIGHT | J);
+            dc.drawText(cx + z(3), ys[k - 1], fs[k - 1], nb + " " + fmtHM(mP[b]), Graphics.TEXT_JUSTIFY_LEFT | J);
+        }
+    }
+
     // Text along the bezel. top=true reads clockwise (upper half),
     // top=false reads counter-clockwise (bottom half, upright).
     function drawArcText(dc as Dc, txt as String, font, angle as Number, radius as Number, top as Boolean) as Void {
@@ -418,10 +456,8 @@ class SholatFaceView extends WatchUi.WatchFace {
             dc.drawRadialText(cx, cy, font, txt, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER,
                               angle, radius, top ? Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE : Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE);
         } else {
-            var a = Math.toRadians(angle);
-            var x = cx + (radius - z(6)) * Math.cos(a);
-            var y = cy - (radius - z(6)) * Math.sin(a);
-            dc.drawText(x, y, font, txt, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(cx + radius * Math.cos(Math.toRadians(angle)), cy - radius * Math.sin(Math.toRadians(angle)),
+                        font, txt, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
 
