@@ -35,6 +35,6 @@ monkeyc -f monkey.jungle -e -o bin/SholatFace.iq -y <developer_key.der> -r
 ## Open items
 - [x] Garmin approval of 1.1.1 (live 2026-12-01)
 - [ ] Update `.prg` downloads on karyakangai.com/sholat to 1.1.1 (keep fr955 file as the tested 1.0 build)
-- [ ] Store description still says the Hijri date is always shown — adjust for devices without vector fonts
+- [ ] Store description: paste updated text from `store/listing.md` into the Connect IQ listing (Hijri hidden on non-vector-font watches)
 - [ ] GitHub Releases + download counter (branch `sholat-github-releases` in karyakangai-web, unmerged)
 - [ ] Not yet tested on real hardware: vivoactive 5 layout after 1.1.1
