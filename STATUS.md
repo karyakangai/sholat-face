@@ -7,7 +7,7 @@ Last updated: 2026-12-01
 |---|---|---|
 | 1.0 | Live | Forerunner 955 only |
 | 1.1.0 | Live | 42 round devices (MIP + AMOLED), scaled layout, AMOLED always-on |
-| 1.1.1 | In review at Garmin (uploaded 2026-12-01) | Fix for devices without vector fonts + countdown position |
+| 1.1.1 | Live (approved 2026-12-01) | Fix for devices without vector fonts + countdown position |
 
 - Store: https://apps.garmin.com/apps/24717b2d-d13f-449a-9e94-3e1ff21bcc09
 - App ID (manifest): `5a1e7c3d9b2f4e6a8c0d1f2e3a4b5c6d`
@@ -33,7 +33,7 @@ monkeyc -f monkey.jungle -e -o bin/SholatFace.iq -y <developer_key.der> -r
 - `tools/preview.py` and `tools/fbpreview.py` render PNG previews of both layouts.
 
 ## Open items
-- [ ] Wait for Garmin approval of 1.1.1
+- [x] Garmin approval of 1.1.1 (live 2026-12-01)
 - [ ] Update `.prg` downloads on karyakangai.com/sholat to 1.1.1 (keep fr955 file as the tested 1.0 build)
 - [ ] Store description still says the Hijri date is always shown — adjust for devices without vector fonts
 - [ ] GitHub Releases + download counter (branch `sholat-github-releases` in karyakangai-web, unmerged)

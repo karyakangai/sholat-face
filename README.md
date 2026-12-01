@@ -12,7 +12,7 @@ A glanceable, full-screen prayer-times watch face for **42 round Garmin watches*
 - **Big, glanceable layout with no empty space.** It shows the date, very large digits (solid or outline style, following the watch's 12/24 h setting), a countdown such as `ASHAR 1j 39m`, and a progress ring from the previous prayer to the next.
 - **"Waktu masuk" state.** For the first N minutes after a prayer starts (15 by default), the countdown line shows `ASHAR 5m lalu`.
 - **3 configurable data fields with vector icons:** heart rate, battery, steps, calories, Body Battery, stress, distance, floors, notifications, solar intensity, intensity minutes.
-- **Hijri date along the bottom edge.** It uses the tabular (Kuwaiti) algorithm, rolls over at Maghrib, and can be adjusted by ±2 days.
+- **Hijri date along the bottom edge.** It uses the tabular (Kuwaiti) algorithm, rolls over at Maghrib, and can be adjusted by ±2 days. On watches without rotating fonts (vivoactive 5, Venu 2/2S/2 Plus, Forerunner 255 family, Instinct 3 AMOLED) the Hijri date is hidden so the prayer rows fit.
 - **8 colour themes** tuned for the 64-colour MIP display.
 - **Multi-device (v1.1).** The layout is designed at 260×260 px and scaled to every screen (218–454 px), with digit fonts pre-rendered per resolution.
 - **AMOLED Always-On.** In sleep mode, burn-in-protected screens show only the outline time and the next prayer, shifted a few pixels every minute.
